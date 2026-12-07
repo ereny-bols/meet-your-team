@@ -9,9 +9,9 @@ export default function Modal() {
   if (!activeModal) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 animate-fade-in">
       <div 
-        className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-dropdown overflow-hidden transform transition-all"
+        className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 shadow-dropdown transform transition-all my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {activeModal === 'profile' && modalData && (
@@ -48,15 +48,15 @@ function ProfileModalContent({ student, onClose, onInvite, isInvited }) {
       {/* Avatar & Main Info */}
       <div className="px-6 pb-6 pt-0 relative">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 mb-4">
-          <div className="flex items-end gap-4">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:gap-4">
             <img 
               src={student.avatar} 
               alt={student.name} 
               className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-card"
             />
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-navy-900">{student.name}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-bold text-navy-900">{student.name}</h2>
                 {student.rating && (
                   <span className="inline-flex items-center text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
                     <Star className="w-3 h-3 fill-amber-500 text-amber-500 mr-1" />
@@ -254,7 +254,7 @@ function AddTaskModalContent({ columnId, onClose, onAdd }) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-navy-700 mb-1">Tag / Category</label>
             <select

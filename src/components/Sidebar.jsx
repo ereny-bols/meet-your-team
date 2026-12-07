@@ -42,7 +42,7 @@ const PATH_MAP = {
   admin_projects: '/admin/projects',
 };
 
-export default function Sidebar() {
+export default function Sidebar({ mobile = false, onNavigate }) {
   const { navigateTo, userRole, unreadNotifCount, workspace } = useApp();
   const location = useLocation();
 
@@ -68,14 +68,25 @@ export default function Sidebar() {
     { id: 'admin_projects', label: 'Project Verification', icon: FolderKanban },
   ];
 
+  const go = (view) => {
+    navigateTo(view);
+    if (onNavigate) onNavigate();
+  };
+
   return (
-    <aside className="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto">
+    <aside
+      className={
+        mobile
+          ? 'w-full bg-white flex flex-col justify-between h-full'
+          : 'w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto'
+      }
+    >
       <div className="p-4 space-y-6">
 
         {/* Quick Public / Landing Link */}
         <div>
           <button
-            onClick={() => navigateTo('landing')}
+            onClick={() => go('landing')}
             className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-navy-600 hover:text-purple-700 hover:bg-purple-50/60 transition-colors border border-slate-200/80"
           >
             <span className="flex items-center gap-2">
@@ -98,7 +109,7 @@ export default function Sidebar() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => navigateTo(item.id)}
+                  onClick={() => go(item.id)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${isActive
                       ? 'bg-purple-600 text-white font-semibold shadow-sm shadow-purple-600/20'
                       : 'text-navy-700 hover:bg-slate-100 hover:text-navy-900'
@@ -133,7 +144,7 @@ export default function Sidebar() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => navigateTo(item.id)}
+                  onClick={() => go(item.id)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${isActive
                       ? 'bg-navy-900 text-white font-semibold shadow-sm'
                       : 'text-navy-700 hover:bg-slate-100 hover:text-navy-900'
@@ -171,7 +182,7 @@ export default function Sidebar() {
             ></div>
           </div>
           <button
-            onClick={() => navigateTo('workspace')}
+            onClick={() => go('workspace')}
             className="w-full text-center text-[11px] font-semibold text-purple-700 hover:text-purple-900 hover:underline"
           >
             Open Team Room →

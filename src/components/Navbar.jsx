@@ -15,12 +15,13 @@ import {
   ShieldCheck,
   Compass,
   Briefcase,
+  Menu,
   X
 } from 'lucide-react';
 
 import { getInitialsAvatar } from '../lib/avatar';
 
-export default function Navbar() {
+export default function Navbar({ onMenuClick }) {
   const {
     navigateTo,
     userRole,
@@ -102,10 +103,20 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
 
         {/* Logo & Brand */}
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-2 sm:gap-8 min-w-0">
+
+          {/* Mobile menu trigger */}
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Open navigation menu"
+            className="lg:hidden shrink-0 p-2 -ml-1 rounded-xl text-navy-700 hover:bg-slate-100 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
 
           <div
             onClick={() => navigateTo('landing')}
@@ -115,13 +126,13 @@ export default function Navbar() {
               <Users className="w-5 h-5 text-white" />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-lg tracking-tight text-navy-900">
+                <span className="font-extrabold text-base sm:text-lg tracking-tight text-navy-900 whitespace-nowrap">
                   MeetYour<span className="text-purple-600">Team</span>
                 </span>
 
-                <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                <span className="hidden sm:inline bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
                   SaaS
                 </span>
               </div>
@@ -295,7 +306,7 @@ export default function Navbar() {
         </div>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
 
           {/* Role Switcher */}
           <button
@@ -311,7 +322,7 @@ export default function Navbar() {
                 navigateTo('dashboard');
               }
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-1.5 ${userRole === 'admin'
+            className={`hidden md:flex px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all items-center gap-1.5 ${userRole === 'admin'
               ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
               : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
               }`}
@@ -345,7 +356,7 @@ export default function Navbar() {
 
             {/* Notifications Dropdown */}
             {isNotifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-dropdown overflow-hidden z-50 animate-fade-in">
+              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-dropdown overflow-hidden z-50 animate-fade-in">
 
                 <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
 

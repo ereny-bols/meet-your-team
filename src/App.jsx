@@ -1,7 +1,7 @@
 // src/App.jsx
 // Root app — React Router v6 with protected routes
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import {
   HashRouter as BrowserRouter,
   Routes,
@@ -85,18 +85,18 @@ function QuickNavigator() {
   const { navigateTo } = useApp();
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 select-none">
+    <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-40 select-none max-w-[calc(100vw-1.5rem)]">
       <div className="bg-navy-900 text-white rounded-2xl shadow-elevated border border-navy-800 overflow-hidden">
         <button
           onClick={() => setOpen(!open)}
           className="px-3.5 py-2 text-xs font-semibold flex items-center gap-2 hover:bg-navy-800 transition-colors"
         >
           <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-          <span>20 Pages Navigator</span>
+          <span className="hidden sm:inline">20 Pages Navigator</span>
           {open ? <ChevronDown className="w-3.5 h-3.5 text-navy-400" /> : <ChevronUp className="w-3.5 h-3.5 text-navy-400" />}
         </button>
         {open && (
-          <div className="p-3 bg-navy-950 border-t border-navy-800 max-h-80 overflow-y-auto w-72 divide-y divide-navy-800/60 text-xs">
+          <div className="p-3 bg-navy-950 border-t border-navy-800 max-h-[60vh] sm:max-h-80 overflow-y-auto w-72 max-w-[calc(100vw-1.5rem)] divide-y divide-navy-800/60 text-xs">
             {ALL_PAGES.map((grp, i) => (
               <div key={i} className="py-2 first:pt-0 last:pb-0">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">{grp.cat}</div>
@@ -130,10 +130,16 @@ const PUBLIC_PATHS = ['/', '/login', '/register'];
 function MainLayout() {
   const location = useLocation();
   const isPublic = PUBLIC_PATHS.includes(location.pathname);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Close the mobile drawer whenever the route changes
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-navy-900 flex flex-col font-sans">
-      <Navbar />
+      <Navbar onMenuClick={() => setSidebarOpen(true)} />
       <Suspense fallback={<PageLoader />}>
         {isPublic ? (
           <main className="flex-1">
@@ -145,8 +151,24 @@ function MainLayout() {
           </main>
         ) : (
           <div className="flex-1 flex max-w-7xl w-full mx-auto">
-            <Sidebar />
-            <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+            <div className="hidden lg:block shrink-0">
+              <Sidebar />
+            </div>
+
+            {/* Mobile off-canvas navigation */}
+            {sidebarOpen && (
+              <div className="fixed inset-0 z-50 lg:hidden">
+                <div
+                  className="absolute inset-0 bg-navy-950/60 backdrop-blur-xs"
+                  onClick={() => setSidebarOpen(false)}
+                />
+                <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-dropdown overflow-y-auto">
+                  <Sidebar mobile onNavigate={() => setSidebarOpen(false)} />
+                </div>
+              </div>
+            )}
+
+            <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
               <Routes>
                 {/* Student */}
                 <Route path="/dashboard"               element={<ProtectedRoute><DashboardOverview /></ProtectedRoute>} />
