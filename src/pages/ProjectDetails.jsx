@@ -140,9 +140,9 @@ export default function ProjectDetails() {
                 {(project?.lookingFor || []).map((role, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex items-center justify-between"
+                    className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-xs font-bold text-navy-900">{role}</div>
                       <div className="text-[11px] text-navy-500 mt-0.5">
                         Required commitment: 12-15 hours/week • Sprint sync on Saturdays
@@ -150,7 +150,7 @@ export default function ProjectDetails() {
                     </div>
                     <button
                       onClick={() => openModal('apply', project)}
-                      className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
+                      className="shrink-0 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors"
                     >
                       Apply
                     </button>

@@ -65,15 +65,15 @@ export default function StudentProfile() {
 
         <div className="px-6 pb-6 pt-0 relative">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 mb-4">
-            <div className="flex items-end gap-4">
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:gap-4">
               <img
                 src={user.avatar || getInitialsAvatar(user.name)}
                 alt={user.name}
                 className="w-28 h-28 rounded-2xl object-cover border-4 border-white shadow-elevated"
               />
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-extrabold text-navy-900">{user.name}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-navy-900">{user.name}</h1>
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
                     <Sparkles className="w-3 h-3" />
                     Verified Student

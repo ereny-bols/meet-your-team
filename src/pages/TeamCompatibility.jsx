@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
   HeartHandshake, 
@@ -30,6 +30,16 @@ import {
 
 export default function TeamCompatibility() {
   const { compatibilityData, workspace, navigateTo } = useApp();
+
+  // Radar labels need more breathing room on small screens
+  const [narrow, setNarrow] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -88,7 +98,7 @@ export default function TeamCompatibility() {
 
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={compatibilityData.radarData}>
+                <RadarChart data={compatibilityData.radarData} outerRadius={narrow ? '52%' : '80%'}>
                   <PolarGrid stroke="#E2E8F0" />
                   <PolarAngleAxis dataKey="subject" tick={{ fill: '#334155', fontSize: 11, fontWeight: 600 }} />
                   <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#CBD5E1" />

@@ -188,10 +188,10 @@ export default function TeamWorkspace() {
       </div>
 
       {/* 3. Sub-Tab Switcher: Kanban Board / Tasks List / Announcements / Deadlines */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('kanban')}
-          className={`px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'kanban'
               ? 'bg-purple-600 text-white shadow-xs'
               : 'text-navy-600 hover:bg-slate-100'
@@ -203,7 +203,7 @@ export default function TeamWorkspace() {
 
         <button
           onClick={() => setActiveTab('announcements')}
-          className={`px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'announcements'
               ? 'bg-purple-600 text-white shadow-xs'
               : 'text-navy-600 hover:bg-slate-100'
@@ -215,7 +215,7 @@ export default function TeamWorkspace() {
 
         <button
           onClick={() => setActiveTab('deadlines')}
-          className={`px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
+          className={`px-3 sm:px-4 py-2 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'deadlines'
               ? 'bg-purple-600 text-white shadow-xs'
               : 'text-navy-600 hover:bg-slate-100'
@@ -229,7 +229,7 @@ export default function TeamWorkspace() {
       {/* TAB 1: INTERACTIVE KANBAN BOARD */}
       {activeTab === 'kanban' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-navy-500">
               Interactive task movement: Use the quick move buttons on each card to transition states.
             </span>
