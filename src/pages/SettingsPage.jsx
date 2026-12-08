@@ -12,17 +12,29 @@ import {
   Sliders
 } from 'lucide-react';
 
-export default function SettingsPage() {
-  const { user, showToast } = useApp();
-  const [activeTab, setActiveTab] = useState('matching'); // 'matching', 'account', 'notifications'
+const PREFS_KEY = 'myt_prefs';
+const loadPrefs = () => {
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; }
+};
 
-  const [minMatchThreshold, setMinMatchThreshold] = useState(85);
-  const [allowInstantInvites, setAllowInstantInvites] = useState(true);
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [sprintNotifications, setSprintNotifications] = useState(true);
+export default function SettingsPage() {
+  const { user, showToast, setUser } = useApp();
+  const [activeTab, setActiveTab] = useState('matching'); // 'matching', 'account', 'notifications'
+  const saved = loadPrefs();
+
+  const [minMatchThreshold, setMinMatchThreshold] = useState(saved.minMatchThreshold ?? 85);
+  const [allowInstantInvites, setAllowInstantInvites] = useState(saved.allowInstantInvites ?? true);
+  const [strictTimezone, setStrictTimezone] = useState(saved.strictTimezone ?? true);
+  const [emailAlerts, setEmailAlerts] = useState(saved.emailAlerts ?? true);
+  const [sprintNotifications, setSprintNotifications] = useState(saved.sprintNotifications ?? true);
+  const [displayName, setDisplayName] = useState(saved.displayName || user?.name || '');
 
   const handleSave = (e) => {
     e.preventDefault();
+    const prefs = { minMatchThreshold, allowInstantInvites, strictTimezone, emailAlerts, sprintNotifications, displayName };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    const cleanName = displayName.trim();
+    if (cleanName && cleanName !== user?.name && setUser) setUser({ ...user, name: cleanName });
     showToast('Platform preferences saved successfully!', 'success');
   };
 
@@ -119,7 +131,8 @@ export default function SettingsPage() {
                   </div>
                   <input
                     type="checkbox"
-                    defaultChecked
+                    checked={strictTimezone}
+                    onChange={(e) => setStrictTimezone(e.target.checked)}
                     className="w-4 h-4 text-purple-600 rounded"
                   />
                 </div>
@@ -134,7 +147,8 @@ export default function SettingsPage() {
                   <label className="block text-xs font-semibold text-navy-700 mb-1">Display Name</label>
                   <input
                     type="text"
-                    defaultValue={user.name}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>

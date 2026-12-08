@@ -28,7 +28,7 @@ export default function LoginPage() {
 
     setError('');
     setLoading(true);
-    const { error: authError } = await signIn({ email: email.trim(), password });
+    const { error: authError } = await signIn({ email: email.trim(), password, rememberMe });
     setLoading(false);
 
     if (authError) {
@@ -110,6 +110,7 @@ export default function LoginPage() {
                 </label>
                 <button
                   type="button"
+                  onClick={() => showToast('Password reset is not available yet. Email ef12112612@gmail.com and we will help you back in.', 'info')}
                   className="text-[12px] font-medium text-purple-600 hover:text-purple-700 transition-colors"
                 >
                   Forgot password?

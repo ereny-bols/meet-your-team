@@ -104,7 +104,7 @@ function QuickNavigator() {
                   {grp.pages.map(p => (
                     <button
                       key={p.path}
-                      onClick={() => { window.location.href = p.path; setOpen(false); }}
+                      onClick={() => { window.location.hash = '#' + p.path; setOpen(false); }}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                         location.pathname === p.path
                           ? 'bg-purple-600 text-white font-semibold'

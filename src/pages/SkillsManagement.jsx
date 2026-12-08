@@ -217,7 +217,7 @@ export default function SkillsManagement() {
 
               <button
                 onClick={() => handleRemoveSkill(skill.name)}
-                className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 transition-opacity"
+                className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 transition-opacity"
                 title="Remove skill"
               >
                 <Trash2 className="w-3.5 h-3.5" />

@@ -26,6 +26,7 @@ export default function Navbar({ onMenuClick }) {
     navigateTo,
     userRole,
     setUserRole,
+    isAdmin,
     user,
     signOut,
     unreadNotifCount,
@@ -308,8 +309,8 @@ export default function Navbar({ onMenuClick }) {
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
 
-          {/* Role Switcher */}
-          <button
+          {/* Role Switcher (admins only) */}
+          {isAdmin && (<button
             onClick={() => {
               const nextRole =
                 userRole === 'student' ? 'admin' : 'student';
@@ -335,7 +336,7 @@ export default function Navbar({ onMenuClick }) {
             <span className="capitalize">
               {userRole} View
             </span>
-          </button>
+          </button>)}
 
           {/* Notifications */}
           <div ref={notifRef} className="relative">

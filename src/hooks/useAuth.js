@@ -59,6 +59,10 @@ export function useAuth() {
   // ── Bootstrap Auth State ─────────────────────────────────────
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
+      // Honour "Remember me": without it the session only lives for this tab
+      if (localStorage.getItem('myt_remember') === '0' && !sessionStorage.getItem('myt_alive')) {
+        localStorage.removeItem('myt_active_user');
+      }
       // Check for saved active session in localStorage
       const savedUser = localStorage.getItem('myt_active_user');
       if (savedUser) {
@@ -170,7 +174,7 @@ export function useAuth() {
   };
 
   // ── Sign In via API ──────────────────────────────────────────
-  const signIn = async ({ email, password }) => {
+  const signIn = async ({ email, password, rememberMe = true }) => {
     setAuthError(null);
     const cleanEmail = email.trim().toLowerCase();
 
@@ -186,6 +190,9 @@ export function useAuth() {
       setSession(adminSession);
       setProfile(DEFAULT_ADMIN);
       localStorage.setItem('myt_active_user', JSON.stringify(DEFAULT_ADMIN));
+      localStorage.setItem('myt_remember', rememberMe ? '1' : '0');
+      if (rememberMe) sessionStorage.removeItem('myt_alive');
+      else sessionStorage.setItem('myt_alive', '1');
 
       // Also attempt background signin on Supabase if present
       if (isSupabaseConfigured && supabase) {
@@ -203,6 +210,9 @@ export function useAuth() {
         setSession(localSession);
         setProfile(existing);
         localStorage.setItem('myt_active_user', JSON.stringify(existing));
+        localStorage.setItem('myt_remember', rememberMe ? '1' : '0');
+        if (rememberMe) sessionStorage.removeItem('myt_alive');
+        else sessionStorage.setItem('myt_alive', '1');
         return { error: null, data: { session: localSession } };
       }
       return { error: { message: 'Invalid email or password.' } };
