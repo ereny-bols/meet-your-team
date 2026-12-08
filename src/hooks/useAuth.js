@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getInitialsAvatar } from '../lib/avatar';
 import { DEFAULT_ADMIN, saveRealUser, getRealUsers } from '../lib/realDataStore';
+import { fetchProfile as fetchProfileRow, saveProfile } from '../lib/db';
 
 export function useAuth() {
   const [session, setSession] = useState(null);
@@ -34,24 +35,15 @@ export function useAuth() {
 
     setProfile(realUser);
 
-    // Try fetching from Supabase table if it exists
+    // The database row is the source of truth once it exists
     if (isSupabaseConfigured && supabase) {
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*, skills(*)')
-          .eq('id', userObj.id)
-          .maybeSingle();
-
-        if (!error && data) {
-          setProfile(prev => ({
-            ...prev,
-            ...data,
-            avatar: getInitialsAvatar(data.name || fullName)
-          }));
+        const row = await fetchProfileRow(userObj.id);
+        if (row) {
+          setProfile({ ...realUser, ...row, avatar: row.avatar || realUser.avatar });
         }
       } catch {
-        // Table not present yet; using realUser
+        // Offline or table missing; the cached profile stays
       }
     }
   }, []);
@@ -263,18 +255,22 @@ export function useAuth() {
   const updateProfile = async (updates) => {
     if (!profile) return;
 
-    const updated = saveRealUser({ ...profile, ...updates });
+    const merged = { ...profile, ...updates };
+    const updated = saveRealUser(merged);
     setProfile(updated);
     localStorage.setItem('myt_active_user', JSON.stringify(updated));
 
     if (isSupabaseConfigured && supabase && session?.user?.id) {
       try {
-        await supabase
-          .from('profiles')
-          .update({ ...updates, updated_at: new Date().toISOString() })
-          .eq('id', session.user.id);
-      } catch {
-        // Table fallback
+        const { error } = await saveProfile(session.user.id, updates);
+        if (error) {
+          console.warn('Profile save failed:', error.message);
+          return { error };
+        }
+        const fresh = await fetchProfileRow(session.user.id);
+        if (fresh) setProfile({ ...updated, ...fresh, avatar: updated.avatar });
+      } catch (e) {
+        return { error: { message: e.message || 'Profile save failed' } };
       }
     }
 

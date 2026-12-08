@@ -1,7 +1,7 @@
 // src/context/AppContext.jsx
-// Central app state — now powered by real auth + hooks with mock fallback
+// Central app state — Supabase-backed when configured, local fallback otherwise.
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useProjects } from '../hooks/useProjects';
@@ -13,8 +13,12 @@ import {
   CURRENT_USER,
 } from '../data/mockData';
 import { rankStudents } from '../lib/matchingAlgorithm';
-import { getRealUsers, getRealProjects, saveRealProject } from '../lib/realDataStore';
+import { getRealUsers, saveRealProject } from '../lib/realDataStore';
 import { getInitialsAvatar } from '../lib/avatar';
+import {
+  dbEnabled, fetchDirectory, mapProjectRow, ensureWorkspace, fetchBoard,
+  moveBoardTask, addBoardTask,
+} from '../lib/db';
 
 const AppContext = createContext();
 
@@ -28,10 +32,13 @@ export function AppProvider({ children }) {
     isSupabaseConfigured
   } = useAuth();
 
+  const live = dbEnabled();
+  const userId = session?.user?.id;
+
   // ── Real Projects ─────────────────────────────────────────
   const {
-    projects, loading: projLoading, createProject: createProjectDB,
-    sendInvitation: sendInvitationDB
+    projects: dbProjects, loading: projLoading, createProject: createProjectDB,
+    sendInvitation: sendInvitationDB, refetch: refetchProjects
   } = useProjects();
 
   // ── Real Notifications ────────────────────────────────────
@@ -39,19 +46,49 @@ export function AppProvider({ children }) {
     notifications, unreadCount: unreadNotifCount,
     markAllRead: markAllNotificationsAsRead,
     handleInviteAction
-  } = useNotifications(session?.user?.id);
+  } = useNotifications(userId);
 
-  // ── Real UI State (Real registered users & projects) ──────
-  const [realUsers, setRealUsers]     = useState(() => getRealUsers());
-  const [realProjects, setRealProjects] = useState(() => {
-    const saved = getRealProjects();
-    return saved.length > 0 ? saved : projects;
-  });
-  const [workspace, setWorkspace]     = useState(WORKSPACE_DATA);
+  // ── Member directory ──────────────────────────────────────
+  const [directory, setDirectory] = useState(() => (live ? [] : getRealUsers()));
+
+  const loadDirectory = useCallback(async () => {
+    if (!live) { setDirectory(getRealUsers()); return; }
+    const users = await fetchDirectory();
+    setDirectory(users);
+  }, [live]);
+
+  useEffect(() => { loadDirectory(); }, [loadDirectory, isAuthenticated]);
+
+  // ── Sprint board (persisted in Supabase) ──────────────────
+  const [teamId, setTeamId] = useState(null);
+  const [board, setBoard] = useState([]);
+
+  const loadBoard = useCallback(async () => {
+    if (!live || !userId) { setBoard([]); return; }
+    const id = await ensureWorkspace();
+    if (!id) { setBoard([]); return; }
+    setTeamId(id);
+    setBoard(await fetchBoard(id));
+  }, [live, userId]);
+
+  useEffect(() => { loadBoard(); }, [loadBoard]);
+
+  // ── UI State ──────────────────────────────────────────────
+  const [realProjects, setRealProjects] = useState([]);
+  const [workspace, setWorkspace] = useState(WORKSPACE_DATA);
   const [invitedStudents, setInvitedStudents] = useState([]);
-  const [toast, setToast]             = useState(null);
+  const [toast, setToast] = useState(null);
   const [activeModal, setActiveModal] = useState(null);
-  const [modalData, setModalData]     = useState(null);
+  const [modalData, setModalData] = useState(null);
+
+  // Projects: database rows when live, locally saved ones otherwise.
+  const projects = live
+    ? dbProjects.map(mapProjectRow)
+    : (realProjects.length > 0 ? realProjects : []);
+
+  // Board columns: database when live and loaded, demo columns otherwise.
+  const kanbanColumns = board.length > 0 ? board : WORKSPACE_DATA.kanbanColumns;
+  const liveWorkspace = { ...workspace, kanbanColumns };
 
   // ── Computed ──────────────────────────────────────────────
   const user = {
@@ -83,14 +120,14 @@ export function AppProvider({ children }) {
   };
 
   // Real directory of students (excluding self)
-  const studentsList = realUsers.filter(u => u.email?.toLowerCase() !== user.email?.toLowerCase());
-  const rankedStudents = rankStudents(user, studentsList.length > 0 ? studentsList : realUsers);
+  const studentsList = directory.filter(u => u.email?.toLowerCase() !== user.email?.toLowerCase());
+  const rankedStudents = rankStudents(user, studentsList.length > 0 ? studentsList : directory);
 
   // Dynamic Admin Directory based on real registered users
   const adminData = {
     ...ADMIN_DATA,
-    totalUsers: realUsers.length,
-    users: realUsers.map(u => ({
+    totalUsers: directory.length,
+    users: directory.map(u => ({
       id: u.id,
       name: u.name,
       email: u.email,
@@ -98,8 +135,8 @@ export function AppProvider({ children }) {
       major: u.major || 'Computer Science',
       role: u.role === 'admin' ? 'System Administrator' : (u.preferredRole || 'Student Member'),
       status: u.status || 'Active',
-      projectsCount: 1,
-      joinedDate: 'Recently',
+      projectsCount: projects.filter(p => p.teamLead?.name === u.name).length,
+      joinedDate: u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Recently',
       avatar: u.avatar || getInitialsAvatar(u.name)
     }))
   };
@@ -146,22 +183,32 @@ export function AppProvider({ children }) {
     }
     setInvitedStudents(prev => [...prev, student.id]);
     showToast(`Invitation sent to ${student.name}!`, 'success');
-    if (session?.user?.id) {
-      await sendInvitationDB(session.user.id, student.id, null);
+    if (userId) {
+      const { error } = await sendInvitationDB(userId, student.id, null);
+      if (error) showToast(`Invitation could not be saved: ${error.message}`, 'info');
     }
   };
 
   const createProject = async (projectData) => {
+    if (live && userId) {
+      const { data, error } = await createProjectDB(projectData, userId);
+      if (error) {
+        showToast(`Project could not be saved: ${error.message}`, 'info');
+        return;
+      }
+      await refetchProjects();
+      showToast(`Project "${projectData.title}" published!`, 'success');
+      navigateTo('project_details', { projectId: data.id });
+      return;
+    }
+
     const saved = saveRealProject(projectData, user);
     setRealProjects(prev => [saved, ...prev]);
     showToast(`Project "${projectData.title}" published!`, 'success');
     navigateTo('project_details', { projectId: saved.id });
-    if (session?.user?.id && createProjectDB) {
-      await createProjectDB(projectData, session.user.id).catch(() => {});
-    }
   };
 
-  // Kanban (local state — real DB handled inside TeamWorkspace via useKanban hook)
+  // Kanban — optimistic UI, persisted to the user's team in Supabase
   const moveTask = (taskId, targetColumnId) => {
     setWorkspace(prev => {
       let movedTask = null;
@@ -178,10 +225,19 @@ export function AppProvider({ children }) {
         )
       };
     });
+
+    if (live && teamId) {
+      moveBoardTask(teamId, taskId, targetColumnId).then(({ error }) => {
+        if (error) {
+          showToast('Task move did not save. Reloading the board.', 'info');
+          loadBoard();
+        }
+      });
+    }
     showToast('Task moved!', 'info');
   };
 
-  const addTask = (columnId, taskData) => {
+  const addTask = async (columnId, taskData) => {
     const newTask = {
       id: `task_${Date.now()}`,
       title: taskData.title,
@@ -191,14 +247,24 @@ export function AppProvider({ children }) {
       avatar: user.avatar,
       comments: 0,
     };
+
     setWorkspace(prev => ({
       ...prev,
       kanbanColumns: prev.kanbanColumns.map(col =>
         col.id === columnId ? { ...col, tasks: [newTask, ...col.tasks] } : col
       )
     }));
-    showToast(`Task "${taskData.title}" created!`, 'success');
     closeModal();
+
+    if (live && teamId) {
+      const { error } = await addBoardTask(teamId, columnId, taskData, userId);
+      if (error) {
+        showToast('Task did not save. Reloading the board.', 'info');
+      } else {
+        await loadBoard();
+      }
+    }
+    showToast(`Task "${taskData.title}" created!`, 'success');
   };
 
   const openModal  = (type, data = null) => { setActiveModal(type); setModalData(data); };
@@ -216,8 +282,8 @@ export function AppProvider({ children }) {
       setUser: updateProfile,
       // Data
       students: rankedStudents,
-      projects: realProjects.length > 0 ? realProjects : projects,
-      workspace,
+      projects,
+      workspace: liveWorkspace,
       compatibilityData: COMPATIBILITY_DATA,
       notifications,
       unreadNotifCount,

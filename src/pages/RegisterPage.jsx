@@ -62,6 +62,9 @@ export default function RegisterPage() {
       if (msg.includes('already registered')) setError('An account with this email already exists. Try signing in.');
       else if (msg.includes('rate limit')) setError('Too many attempts. Please wait a few minutes and try again.');
       else setError(msg || 'Registration failed. Please try again.');
+    } else if (result.requiresEmailConfirmation) {
+      showToast('Account created! Check your email to confirm it, then sign in.', 'success');
+      navigateTo('login');
     } else {
       showToast('Account created successfully! Welcome to MeetYourTeam 🎉', 'success');
       navigateTo('dashboard');
