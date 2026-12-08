@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Users, Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, Sparkles } from 'lucide-react';
-
-const ADMIN_EMAIL = 'ef12112612@gmail.com';
+import { Users, Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, Sparkles, Send } from 'lucide-react';
 
 export default function LoginPage() {
-  const { navigateTo, signIn, showToast } = useApp();
+  const { navigateTo, signIn, requestPasswordReset, showToast } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [sendingReset, setSendingReset] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   const validate = () => {
     if (!email.trim()) return 'Please enter your email address.';
@@ -28,7 +27,7 @@ export default function LoginPage() {
 
     setError('');
     setLoading(true);
-    const { error: authError } = await signIn({ email: email.trim(), password, rememberMe });
+    const { error: authError } = await signIn({ email: email.trim(), password });
     setLoading(false);
 
     if (authError) {
@@ -38,13 +37,26 @@ export default function LoginPage() {
       else setError(msg || 'Something went wrong. Please try again.');
     } else {
       showToast('Welcome back! Signed in successfully.', 'success');
-      // Admins go to /admin, everyone else to /dashboard
-      if (email.trim().toLowerCase() === ADMIN_EMAIL) {
-        navigateTo('admin_overview');
-      } else {
-        navigateTo('dashboard');
-      }
+      navigateTo('dashboard');
     }
+  };
+
+  const handleForgotPassword = async () => {
+    setError('');
+    setResetSent(false);
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Type your email address above first, then tap "Forgot password?".');
+      return;
+    }
+    setSendingReset(true);
+    const { error: resetError } = await requestPasswordReset(email.trim());
+    setSendingReset(false);
+    if (resetError) {
+      setError(resetError.message || 'Could not send the reset email. Please try again.');
+      return;
+    }
+    setResetSent(true);
+    showToast(`If ${email.trim()} has an account, a reset link is on its way.`, 'success');
   };
 
   return (
@@ -81,6 +93,16 @@ export default function LoginPage() {
             </div>
           )}
 
+          {/* Reset link sent */}
+          {resetSent && (
+            <div className="flex items-start gap-2.5 p-3.5 bg-emerald-50 border border-emerald-200/80 rounded-xl text-[13px] text-emerald-800 mb-5">
+              <Send className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="leading-snug">
+                Check {email.trim()} for the reset link. Open it on this device, set a new password, then sign in.
+              </span>
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-5">
             {/* Email */}
             <div>
@@ -110,10 +132,11 @@ export default function LoginPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => showToast('Password reset is not available yet. Email ef12112612@gmail.com and we will help you back in.', 'info')}
-                  className="text-[12px] font-medium text-purple-600 hover:text-purple-700 transition-colors"
+                  onClick={handleForgotPassword}
+                  disabled={sendingReset}
+                  className="text-[12px] font-medium text-purple-600 hover:text-purple-700 transition-colors disabled:opacity-60"
                 >
-                  Forgot password?
+                  {sendingReset ? 'Sending…' : 'Forgot password?'}
                 </button>
               </div>
               <div className="relative">
@@ -137,20 +160,6 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
                 </button>
               </div>
-            </div>
-
-            {/* Remember Me */}
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 text-purple-600 border-slate-300 rounded focus:ring-purple-500/30 focus:ring-offset-0 cursor-pointer"
-              />
-              <label htmlFor="remember-me" className="ml-2.5 text-[13px] text-navy-600 select-none cursor-pointer">
-                Remember me for 30 days
-              </label>
             </div>
 
             {/* Submit */}

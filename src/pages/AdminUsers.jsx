@@ -21,7 +21,7 @@ export default function AdminUsers() {
   const filteredUsers = usersList.filter(u => {
     const matchesSearch = 
       u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
       u.university.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus = statusFilter === 'All' || u.status === statusFilter;
@@ -101,7 +101,7 @@ export default function AdminUsers() {
                 <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3.5 px-4">
                     <div className="font-bold text-navy-900">{u.name}</div>
-                    <div className="text-[11px] text-navy-400">{u.email}</div>
+                    <div className="text-[11px] text-navy-400">{u.email || 'Email hidden'}</div>
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="text-navy-900 font-medium">{u.university}</div>

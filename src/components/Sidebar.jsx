@@ -43,7 +43,7 @@ const PATH_MAP = {
 };
 
 export default function Sidebar({ mobile = false, onNavigate }) {
-  const { navigateTo, userRole, unreadNotifCount, workspace } = useApp();
+  const { navigateTo, userRole, isAdmin, unreadNotifCount, workspace } = useApp();
   const location = useLocation();
 
   const studentNav = [
@@ -132,6 +132,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         </div>
 
         {/* University Admin Hub Section */}
+        {isAdmin && (
         <div>
           <div className="px-3 mb-2 text-[10px] font-bold text-navy-400 uppercase tracking-wider flex items-center justify-between">
             <span>Admin Center</span>
@@ -159,6 +160,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
             })}
           </nav>
         </div>
+        )}
       </div>
 
       {/* Bottom Sticky Team Pulse Widget */}

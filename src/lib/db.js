@@ -6,16 +6,21 @@ import { getInitialsAvatar } from './avatar';
 
 export const dbEnabled = () => Boolean(isSupabaseConfigured && supabase);
 
+// Account email and profile links are not readable by other users, so they are
+// deliberately absent from this list (email comes from the auth session and the
+// links from profile_links, which is owner-only).
 const PROFILE_SELECT = `
-  id, name, email, role, avatar_url, bio, university, major, year, location, timezone,
-  hours_per_week, working_preference, github_url, linkedin_url, portfolio_url,
+  id, name, role, avatar_url, bio, university, major, year, location, timezone,
+  hours_per_week, working_preference,
   interests, preferred_roles, match_rate, created_at,
   skills ( name, level, category, years, verified )
 `;
 
+const EMPTY_LINKS = { github: '', linkedin: '', portfolio: '' };
+
 export function mapProfileRow(row) {
   if (!row) return null;
-  const name = row.name || (row.email ? row.email.split('@')[0] : 'Student');
+  const name = row.name || 'Student';
   const skills = Array.isArray(row.skills)
     ? row.skills.map(s => ({
         name: s.name,
@@ -28,7 +33,7 @@ export function mapProfileRow(row) {
   return {
     id: row.id,
     name,
-    email: row.email,
+    email: '',
     role: row.role || 'student',
     preferredRole: (row.preferred_roles && row.preferred_roles[0]) || row.role || 'Software Engineer',
     university: row.university || 'University Member',
@@ -43,11 +48,7 @@ export function mapProfileRow(row) {
     timezone: row.timezone || 'UTC+2 (Cairo)',
     location: row.location || 'Remote',
     matchPercentage: Number(row.match_rate) || 90,
-    links: {
-      github: row.github_url || '',
-      linkedin: row.linkedin_url || '',
-      portfolio: row.portfolio_url || '',
-    },
+    links: { ...EMPTY_LINKS },
     skills,
     interests: row.interests || [],
     preferredRoles: row.preferred_roles || [],
@@ -74,14 +75,24 @@ export function profilePatchToRow(patch = {}) {
   if (Array.isArray(patch.interests)) set('interests', patch.interests);
   if (Array.isArray(patch.preferredRoles)) set('preferred_roles', patch.preferredRoles);
   else if (typeof patch.preferredRole === 'string' && patch.preferredRole) set('preferred_roles', [patch.preferredRole]);
-  if (patch.links && typeof patch.links === 'object') {
-    set('github_url', patch.links.github);
-    set('linkedin_url', patch.links.linkedin);
-    set('portfolio_url', patch.links.portfolio);
-  }
   if (patch.matchPercentage !== undefined) set('match_rate', String(patch.matchPercentage));
-  // Avatar data URLs are generated per browser; they are not stored.
+  // Role and email are managed by the database; links live in profile_links.
   return row;
+}
+
+export async function fetchProfileLinks(userId) {
+  if (!dbEnabled() || !userId) return { ...EMPTY_LINKS };
+  const { data, error } = await supabase
+    .from('profile_links')
+    .select('github_url, linkedin_url, portfolio_url')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data) return { ...EMPTY_LINKS };
+  return {
+    github: data.github_url || '',
+    linkedin: data.linkedin_url || '',
+    portfolio: data.portfolio_url || '',
+  };
 }
 
 export async function fetchProfile(userId) {
@@ -92,7 +103,8 @@ export async function fetchProfile(userId) {
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) return null;
-  return mapProfileRow(data);
+  const profile = mapProfileRow(data);
+  return { ...profile, links: await fetchProfileLinks(userId) };
 }
 
 export async function fetchDirectory() {
@@ -105,12 +117,35 @@ export async function fetchDirectory() {
   return data.map(mapProfileRow);
 }
 
+// Account emails are only visible to admins, through an admin-only view.
+export async function fetchAdminDirectory() {
+  if (!dbEnabled()) return [];
+  const { data, error } = await supabase
+    .from('admin_directory')
+    .select('id, name, email, role, university, major, created_at');
+  if (error || !data) return [];
+  return data;
+}
+
 export async function saveProfile(userId, patch) {
   if (!dbEnabled() || !userId) return { error: null };
   const row = profilePatchToRow(patch);
   if (Object.keys(row).length > 0) {
     const { error } = await supabase.from('profiles').update(row).eq('id', userId);
     if (error) return { error };
+  }
+
+  // Links are stored per user and only readable by that user.
+  if (patch.links && typeof patch.links === 'object') {
+    const { error: linksError } = await supabase
+      .from('profile_links')
+      .upsert({
+        user_id: userId,
+        github_url: patch.links.github ?? null,
+        linkedin_url: patch.links.linkedin ?? null,
+        portfolio_url: patch.links.portfolio ?? null,
+      }, { onConflict: 'user_id' });
+    if (linksError) return { error: linksError };
   }
 
   // Skills live in their own table: mirror the array the UI holds.

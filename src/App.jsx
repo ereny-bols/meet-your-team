@@ -21,6 +21,7 @@ import { useApp } from './context/AppContext';
 // ── Pages (direct imports for Vite/Rollup compatibility) ──────────────────
 import LandingPage        from './pages/LandingPage';
 import LoginPage          from './pages/LoginPage';
+import ResetPasswordPage  from './pages/ResetPasswordPage';
 import RegisterPage       from './pages/RegisterPage';
 import DashboardOverview  from './pages/DashboardOverview';
 import StudentProfile     from './pages/StudentProfile';
@@ -125,7 +126,7 @@ function QuickNavigator() {
 }
 
 // ── Layout wrapper ──────────────────────────────────────────────────────────
-const PUBLIC_PATHS = ['/', '/login', '/register'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/reset-password'];
 
 function MainLayout() {
   const location = useLocation();
@@ -147,6 +148,7 @@ function MainLayout() {
               <Route path="/"        element={<LandingPage />} />
               <Route path="/login"   element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Routes>
           </main>
         ) : (

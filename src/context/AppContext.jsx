@@ -16,8 +16,8 @@ import { rankStudents } from '../lib/matchingAlgorithm';
 import { getRealUsers, saveRealProject } from '../lib/realDataStore';
 import { getInitialsAvatar } from '../lib/avatar';
 import {
-  dbEnabled, fetchDirectory, mapProjectRow, ensureWorkspace, fetchBoard,
-  moveBoardTask, addBoardTask,
+  dbEnabled, fetchDirectory, fetchAdminDirectory, mapProjectRow, ensureWorkspace,
+  fetchBoard, moveBoardTask, addBoardTask,
 } from '../lib/db';
 
 const AppContext = createContext();
@@ -28,7 +28,7 @@ export function AppProvider({ children }) {
   // ── Real Auth ─────────────────────────────────────────────
   const {
     session, profile, loading, isAuthenticated, isAdmin,
-    signUp, signIn, loginAsDemo, signInWithGoogle, signOut, updateProfile,
+    signUp, signIn, requestPasswordReset, signOut, updateProfile,
     isSupabaseConfigured
   } = useAuth();
 
@@ -120,8 +120,19 @@ export function AppProvider({ children }) {
   };
 
   // Real directory of students (excluding self)
-  const studentsList = directory.filter(u => u.email?.toLowerCase() !== user.email?.toLowerCase());
+  const studentsList = directory.filter(u => u.id !== user.id);
   const rankedStudents = rankStudents(user, studentsList.length > 0 ? studentsList : directory);
+
+  // Account emails are only readable by admins, through the admin_directory view.
+  const [adminEmails, setAdminEmails] = useState({});
+  useEffect(() => {
+    let active = true;
+    if (!isAdmin || !live) { setAdminEmails({}); return () => { active = false; }; }
+    fetchAdminDirectory().then(rows => {
+      if (active) setAdminEmails(Object.fromEntries(rows.map(r => [r.id, r.email])));
+    });
+    return () => { active = false; };
+  }, [isAdmin, live]);
 
   // Dynamic Admin Directory based on real registered users
   const adminData = {
@@ -130,7 +141,7 @@ export function AppProvider({ children }) {
     users: directory.map(u => ({
       id: u.id,
       name: u.name,
-      email: u.email,
+      email: adminEmails[u.id] || '',
       university: u.university || 'Registered Campus Student',
       major: u.major || 'Computer Science',
       role: u.role === 'admin' ? 'System Administrator' : (u.preferredRole || 'Student Member'),
@@ -276,7 +287,7 @@ export function AppProvider({ children }) {
     <AppContext.Provider value={{
       // Auth
       session, user, loading, isAuthenticated, isAdmin, userRole,
-      isSupabaseConfigured, signUp, signIn, loginAsDemo, signInWithGoogle, signOut, updateProfile,
+      isSupabaseConfigured, signUp, signIn, requestPasswordReset, signOut, updateProfile,
       // Legacy compat
       setUserRole: () => {},
       setUser: updateProfile,

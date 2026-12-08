@@ -97,19 +97,11 @@ export function useProjects() {
 
   const sendInvitation = async (fromUserId, toStudentId, projectId) => {
     if (!isSupabaseConfigured) return { error: null };
+    // The database trigger on invitations creates the recipient's notification,
+    // so the client never writes notifications itself.
     const { error } = await supabase
       .from('invitations')
       .insert({ from_user: fromUserId, to_user: toStudentId, project_id: projectId || null });
-
-    if (!error) {
-      // Create notification for recipient
-      await supabase.from('notifications').insert({
-        user_id: toStudentId,
-        type: 'invite',
-        title: 'New Team Invitation',
-        message: 'You have been invited to join a project team.',
-      });
-    }
     return { error };
   };
 
